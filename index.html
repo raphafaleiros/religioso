@@ -3,74 +3,235 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Calendário de Natal RA</title>
+  <title>Mãe Rainha Peregrina - Realidade Aumentada</title>
 
-  <!-- Bibliotecas oficiais do MindAR e A-Frame (versões estáveis) -->
-  <script src="https://aframe.io"></script>
-  <script src="https://jsdelivr.net"></script>
+  <script type="module" src="https://cdnjs.cloudflare.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+
+  <script>
+    const BASE_RAW = "https://raw.githubusercontent.com/raphafaleiros/religioso/main";
+
+    const LINK_SANTUARIO     = `${BASE_RAW}/santuario.jpg`;
+    const LINK_COROA_FECHADA = `${BASE_RAW}/coroa.png`;
+    const LINK_COROA_ABERTA  = `${BASE_RAW}/coroa1.png`;
+
+    const LINK_AUDIO_CLIQUE  = `${BASE_RAW}/musicamaeperegrina1.mp3`;
+    const LINK_AUDIO_FUNDO   = `${BASE_RAW}/musicamaeperegrina.mp3`;
+
+    const LINK_MODELO_GLB    = `${BASE_RAW}/ns.glb`;
+    const LINK_MODELO_USDZ   = `${BASE_RAW}/ns.usdz`;
+  </script>
 
   <style>
     html, body {
       margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
     }
-    #botao-som {
-      position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%);
-      background: rgba(179, 0, 0, 0.9); color: white; border: 2px solid #d4af37;
-      padding: 12px 24px; border-radius: 25px; font-family: sans-serif;
-      font-size: 15px; font-weight: bold; cursor: pointer; z-index: 99999;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+
+    model-viewer {
+      width: 100vw; height: 100vh; display: none;
+      background-color: transparent !important;
+    }
+    model-viewer::part(default-ar-button) {
+      display: none !important;
+    }
+
+    #instrucao {
+      position: fixed; top: 58px; left: 50%; transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.95); color: #003366; padding: 14px 18px;
+      border-radius: 15px; font-size: 14px; text-align: center; pointer-events: none;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3); z-index: 999990; width: 85%; max-width: 340px;
+      border: 3px solid #d4af37; font-weight: bold;
+      line-height: 1.45;
+    }
+
+    .texto-ouro { color: #d4af37; text-shadow: 1px 1px 1px rgba(0,0,0,0.2); }
+    .texto-azul { color: #004488; }
+
+    #botao-coroa {
+      position: fixed;
+      top: 0; left: 0;
+      background: transparent;
+      border: none; outline: none;
+      cursor: pointer;
+      z-index: 99995;
+      padding: 0;
+      width: 100vw; height: 100vh;
+      transition: transform 0.1s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes pulsarCoroa {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    .animar-pulsando {
+      animation: pulsarCoroa 1.5s infinite ease-in-out !important;
+    }
+
+    #botao-coroa img {
+      width: 55%;
+      height: 55%;
+      margin: 22% auto;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0px 15px 25px rgba(0,0,0,0.4));
+    }
+
+    .btn-discreto {
+      display: none;
+      position: fixed;
+      top: 14px;
+      z-index: 1000000;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(0, 0, 0, 0.28);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #btn-som {
+      left: 14px;
+    }
+
+    #btn-toggle-ar {
+      right: 14px;
+      font-size: 13px;
+      font-weight: bold;
+      width: auto;
+      padding: 0 11px;
+      border-radius: 999px;
     }
   </style>
 </head>
 <body>
 
-  <!-- Botão discreto para liberar a música no navegador do celular -->
-  <button id="botao-som" onclick="ligarSom()">🔊 Ativar Música de Natal</button>
+  <button id="btn-som" class="btn-discreto" type="button" onclick="alternarSom()" title="Som">🔊</button>
+  <button id="btn-toggle-ar" class="btn-discreto" type="button" onclick="alternarModoAR()">📷 RA</button>
 
-  <!-- Cena de Realidade Aumentada que liga a câmera automaticamente -->
-  <a-scene 
-    mindar-image="imageTargetSrc: https://github.com; autoStart: true;" 
-    color-space="sRGB" 
-    renderer="colorManagement: true, physicallyCorrectLights" 
-    vr-mode-ui="enabled: false" 
-    device-orientation-permission-ui="enabled: false">
-    
-    <a-assets>
-      <a-asset-item id="modeloNatal" src=""></a-asset-item>
-    </a-assets>
+  <div id="instrucao">
+    <span class="texto-ouro">👑 ALIANÇA DE AMOR 👑</span><br>
+    <span class="texto-azul">✨ Mãe Admirável, ó Mãe Peregrina!</span><br>
+    Toque na coroa para manifestar a presença na sua casa!
+  </div>
 
-    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+  <button id="botao-coroa" type="button" class="animar-pulsando" onclick="revelarImagem()">
+    <img id="imagem-da-coroa" src="" alt="Coroa da Mãe Rainha">
+  </button>
 
-    <!-- ALVO 0: Reconhece a primeira foto (Calendário Cheio) -->
-    
-      <a-gltf-model id="objeto-3d-cheio" src="#modeloNatal" rotation="90 0 0" position="0 0 0" scale="0.4 0.4 0.4"></a-gltf-model>
-    
+  <model-viewer
+    id="religioso-viewer"
+    ar
+    ar-modes="webxr scene-viewer quick-look"
+    camera-controls
+    autoplay
+    shadow-intensity="1.5"
+    auto-rotate
+    ar-scale="auto"
+    ar-placement="floor"
+    camera-target="auto auto auto">
+  </model-viewer>
 
-    <!-- ALVO 1: Reconhece a segunda foto (Calendário Vazio) -->
-    
-      <a-gltf-model id="objeto-3d-vazio" src="#modeloNatal" rotation="90 0 0" position="0 0 0" scale="0.4 0.4 0.4"></a-gltf-model>
-    
+<script>
+  document.body.style.backgroundImage = "url('" + LINK_SANTUARIO + "')";
+  document.getElementById("imagem-da-coroa").src = LINK_COROA_FECHADA;
 
-  </a-scene>
+  const viewer = document.getElementById("religioso-viewer");
+  const btnSom = document.getElementById("btn-som");
+  const btnToggleAr = document.getElementById("btn-toggle-ar");
+  const instrucao = document.getElementById("instrucao");
 
-  <script>
-    // Lê o número do dia na URL (ex: ?dia=13). Se não houver número, abre o dia 1.
-    const parametros = new URLSearchParams(window.location.search);
-    const diaAtual = parametros.get('dia') || '1';
+  const somClique = new Audio(LINK_AUDIO_CLIQUE);
+  const musicaFundo = new Audio(LINK_AUDIO_FUNDO);
 
-    // Define o modelo 3D e a música correspondentes ao dia
-    const linkModelo = `https://github.com{diaAtual}.glb`;
-    const linkMusica = `https://github.com{diaAtual}.mp3`;
+  let emAndamento = false;
+  let somMutado = false;
+  let emSessaoAR = false;
 
-    document.getElementById('modeloNatal').setAttribute('src', linkModelo);
-    const musicaNatal = new Audio(linkMusica);
+  function atualizarIconeBotaoAR() {
+    btnToggleAr.textContent = emSessaoAR ? "3D" : "📷 RA";
+  }
 
-    function ligarSom() {
-      musicaNatal.loop = true;
-      musicaNatal.play().catch(e => alert("Não foi possível tocar o áudio deste dia."));
-      document.getElementById('botao-som').style.display = 'none';
+  function alternarSom() {
+    somMutado = !somMutado;
+    somClique.muted = somMutado;
+    musicaFundo.muted = somMutado;
+    btnSom.textContent = somMutado ? "🔇" : "🔊";
+  }
+
+  function alternarModoAR() {
+    if (!viewer) return;
+    if (emSessaoAR) {
+      if (viewer.exitAR) {
+        viewer.exitAR();
+      }
+      emSessaoAR = false;
+      atualizarIconeBotaoAR();
+    } else if (typeof viewer.activateAR === "function") {
+      viewer.activateAR();
     }
-  </script>
+  }
+
+  if (viewer) {
+    viewer.addEventListener("ar-status", (event) => {
+      const status = event.detail.status;
+      if (status === "session-started") {
+        emSessaoAR = true;
+        atualizarIconeBotaoAR();
+      } else if (status === "not-presenting" || status === "failed") {
+        emSessaoAR = false;
+        atualizarIconeBotaoAR();
+      }
+    });
+  }
+
+  function revelarImagem() {
+    if (emAndamento) return;
+    emAndamento = true;
+
+    const botao = document.getElementById("botao-coroa");
+    const imagem = document.getElementById("imagem-da-coroa");
+
+    botao.classList.remove("animar-pulsando");
+    somClique.play().catch(() => {});
+    if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+
+    setTimeout(() => {
+      imagem.src = LINK_COROA_ABERTA;
+
+      musicaFundo.loop = true;
+      musicaFundo.play().catch(() => {});
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+
+      if (viewer) {
+        viewer.style.display = "block";
+        viewer.setAttribute("src", LINK_MODELO_GLB);
+        viewer.setAttribute("ios-src", LINK_MODELO_USDZ);
+
+        setTimeout(() => {
+          if (typeof viewer.activateAR === "function") {
+            viewer.activateAR();
+          }
+          botao.style.display = "none";
+          instrucao.style.display = "none";
+          btnSom.style.display = "block";
+          btnToggleAr.style.display = "block";
+          emAndamento = false;
+        }, 600);
+      }
+    }, 500);
+  }
+</script>
 
 </body>
 </html>
